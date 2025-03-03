@@ -1,12 +1,31 @@
 cmake_minimum_required(VERSION 3.15)
 
-project(payntbind)
+project(payntbind LANGUAGES CXX CUDA)
 
 option(STORMPY_DISABLE_SIGNATURE_DOC "Disable the signature in the documentation" OFF)
 MARK_AS_ADVANCED(STORMPY_DISABLE_SIGNATURE_DOC)
 set(PYBIND_VERSION "" CACHE STRING "Pybind11 version to use")
 MARK_AS_ADVANCED(PYBIND_VERSION)
 set(STORM_DIR_HINT "" CACHE STRING "A hint where the Storm library can be found.")
+
+# CUDA configuration
+option(ENABLE_CUDA "Enable CUDA support for GPU acceleration" ON)
+if(ENABLE_CUDA)
+    find_package(CUDA REQUIRED)
+    enable_language(CUDA)
+    add_definitions(-DENABLE_CUDA)
+    
+    # Set CUDA properties
+    set(CMAKE_CUDA_STANDARD 17)
+    set(CMAKE_CUDA_SEPARABLE_COMPILATION ON)
+    
+    # Find CUDA libraries
+    find_library(CUBLAS_LIBRARIES cublas HINTS ${CUDA_TOOLKIT_ROOT_DIR}/lib64 ${CUDA_TOOLKIT_ROOT_DIR}/lib)
+    find_library(CUSPARSE_LIBRARIES cusparse HINTS ${CUDA_TOOLKIT_ROOT_DIR}/lib64 ${CUDA_TOOLKIT_ROOT_DIR}/lib)
+    
+    # Add Thrust (header-only library included with CUDA)
+    set(THRUST_INCLUDE_DIR "${CUDA_TOOLKIT_ROOT_DIR}/include" CACHE PATH "Thrust include directory")
+endif()
 
 #+
 if (DEFINED DISABLE_SMG)
@@ -88,4 +107,21 @@ target_include_directories(synthesis
   src/synthesis/decpomdp/madp/include/
   src/synthesis/decpomdp/madp/parser/
 )
+
+# Add CUDA GPU acceleration if enabled
+if(ENABLE_CUDA)
+    # Add CUDA sources
+    file(GLOB_RECURSE CUDA_SOURCES "src/synthesis/gpu/*.cu")
+    target_sources(synthesis PRIVATE ${CUDA_SOURCES})
+    
+    # Link CUDA libraries
+    target_link_libraries(synthesis PRIVATE ${CUDA_LIBRARIES} ${CUBLAS_LIBRARIES} ${CUSPARSE_LIBRARIES})
+    
+    # Add Thrust include directory
+    target_include_directories(synthesis PRIVATE ${THRUST_INCLUDE_DIR})
+    
+    # Set CUDA compilation properties
+    set_property(TARGET synthesis PROPERTY CUDA_ARCHITECTURES "50;60;70;75;80")
+endif()
+
 target_link_libraries(synthesis PUBLIC storm storm-pomdp)
