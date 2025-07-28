@@ -16,3 +16,5 @@ void bindings_coloring(py::module &m);
 
 void bindings_smg(py::module &m);
 void bindings_posmg(py::module &m);
+
+void bindings_gpu(py::module &m);

@@ -5,6 +5,10 @@
 #include <storm/utility/Stopwatch.h>
 #include <storm/logic/GameFormula.h>
 
+#ifdef ENABLE_CUDA
+#include "src/synthesis/gpu/CudaJacobiSolver.h"
+#endif
+
 namespace synthesis {
 
     template<typename ValueType>
@@ -69,6 +73,10 @@ namespace synthesis {
         void enableProfiling(bool enable);
         void printProfiling();
 
+        // GPU acceleration
+        void enableGpuAcceleration(bool enable);
+        bool isGpuAccelerationEnabled() const;
+
     private:
 
         storm::models::sparse::Model<ValueType> const& quotient;
@@ -95,6 +103,9 @@ namespace synthesis {
         bool profiling_enabled = false;
         storm::utility::Stopwatch timer_total;
         storm::utility::Stopwatch timer_game_solving;
+        
+        // GPU acceleration
+        bool gpu_acceleration_enabled = false;
         
     };
 }

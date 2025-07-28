@@ -110,9 +110,13 @@ target_include_directories(synthesis
 
 # Add CUDA GPU acceleration if enabled
 if(ENABLE_CUDA)
-    # Add CUDA sources
+    # Add CUDA sources (.cu files)
     file(GLOB_RECURSE CUDA_SOURCES "src/synthesis/gpu/*.cu")
     target_sources(synthesis PRIVATE ${CUDA_SOURCES})
+    
+    # Add GPU C++ sources (.cpp files) 
+    file(GLOB_RECURSE GPU_CPP_SOURCES "src/synthesis/gpu/*.cpp")
+    target_sources(synthesis PRIVATE ${GPU_CPP_SOURCES})
     
     # Link CUDA libraries
     target_link_libraries(synthesis PRIVATE ${CUDA_LIBRARIES} ${CUBLAS_LIBRARIES} ${CUSPARSE_LIBRARIES})

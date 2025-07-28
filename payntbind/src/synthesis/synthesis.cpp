@@ -16,4 +16,8 @@ void define_synthesis(py::module& m) {
     bindings_smg(m);
     bindings_posmg(m);
     #endif // DISABLE_SMG
+
+    #ifdef ENABLE_CUDA
+    bindings_gpu(m);
+    #endif // ENABLE_CUDA
 }

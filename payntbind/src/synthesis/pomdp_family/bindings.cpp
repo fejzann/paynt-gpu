@@ -56,6 +56,8 @@ void bindings_pomdp_family(py::module& m) {
         .def_property_readonly("solution_state_to_quotient_choice", [](synthesis::GameAbstractionSolver<double>& solver) {return solver.solution_state_to_quotient_choice;})
         .def("enable_profiling", &synthesis::GameAbstractionSolver<double>::enableProfiling)
         .def("print_profiling", &synthesis::GameAbstractionSolver<double>::printProfiling)
+        .def("enable_gpu_acceleration", &synthesis::GameAbstractionSolver<double>::enableGpuAcceleration)
+        .def("is_gpu_acceleration_enabled", &synthesis::GameAbstractionSolver<double>::isGpuAccelerationEnabled)
         ;
 
         py::class_<synthesis::SmgAbstraction<double>, std::shared_ptr<synthesis::SmgAbstraction<double>>>(m, "SmgAbstraction")

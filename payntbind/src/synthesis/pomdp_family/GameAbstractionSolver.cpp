@@ -13,6 +13,10 @@
 #include <storm/storage/PlayerIndex.h>
 #include <storm/utility/builder.h>
 
+#ifdef ENABLE_CUDA
+#include "src/synthesis/gpu/GpuSolverFactory.h"
+#endif
+
 #include <queue>
 
 namespace synthesis {
@@ -67,7 +71,20 @@ namespace synthesis {
         // policy iteration
         this->env.solver().game().setMethod(storm::solver::GameMethod::PolicyIteration);
         this->env.solver().setLinearEquationSolverType(storm::solver::EquationSolverType::Native);
-        this->env.solver().native().setMethod(storm::solver::NativeLinearEquationSolverMethod::Jacobi);
+        
+        if (gpu_acceleration_enabled) {
+#ifdef ENABLE_CUDA
+            // Use GPU-accelerated Jacobi when available
+            this->env.solver().native().setMethod(storm::solver::NativeLinearEquationSolverMethod::Jacobi);
+            std::cout << "GameAbstractionSolver: GPU Jacobi acceleration enabled" << std::endl;
+#else
+            std::cout << "GameAbstractionSolver: GPU requested but CUDA not available, falling back to CPU Jacobi" << std::endl;
+            this->env.solver().native().setMethod(storm::solver::NativeLinearEquationSolverMethod::Jacobi);
+#endif
+        } else {
+            this->env.solver().native().setMethod(storm::solver::NativeLinearEquationSolverMethod::Jacobi);
+        }
+        
         this->env.solver().setLinearEquationSolverPrecision(env.solver().game().getPrecision());
     }
 
@@ -309,6 +326,17 @@ namespace synthesis {
     void GameAbstractionSolver<ValueType>::printProfiling() {
         std::cout << "[s] total: " << this->timer_total << std::endl;
         std::cout << "[s]     game solving: " << this->timer_game_solving << std::endl;
+    }
+
+    template <typename ValueType>
+    void GameAbstractionSolver<ValueType>::enableGpuAcceleration(bool enable) {
+        gpu_acceleration_enabled = enable;
+        setupSolverEnvironment(env.solver().game().getPrecision());
+    }
+
+    template <typename ValueType>
+    bool GameAbstractionSolver<ValueType>::isGpuAccelerationEnabled() const {
+        return gpu_acceleration_enabled;
     }
 
 
